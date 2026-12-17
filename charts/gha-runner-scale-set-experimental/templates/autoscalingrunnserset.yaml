@@ -313,7 +313,7 @@ spec:
       {{- end }}
       {{- if $hasInitContainers }}
       initContainers:
-        {{- if and (eq $runnerMode "dind") $dind.copyRunnerExternals }}
+        {{- if and (eq $runnerMode "dind") (eq (include "runner-mode-dind.externals" .) "copy") }}
         - {{ include "runner-mode-dind.copy-externals" . | nindent 10 }}
         {{- end }}
         {{- range $extraInitContainers }}

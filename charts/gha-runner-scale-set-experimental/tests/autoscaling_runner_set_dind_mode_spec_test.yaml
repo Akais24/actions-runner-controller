@@ -420,3 +420,44 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: runner.dind.container.volumes is not supported; use runner.pod.spec.volumes
+
+  - it: should mount externals from the runner image when mountRunnerExternals is true
+    set:
+      scaleset.name: "test"
+      auth.url: "https://github.com/org"
+      auth.githubToken: "gh_token12345"
+      controllerServiceAccount.name: "arc"
+      controllerServiceAccount.namespace: "arc-system"
+      runner:
+        mode: "dind"
+        container:
+          image: "registry.example.com/actions-runner:2.339.0"
+        dind:
+          mountRunnerExternals: true
+    release:
+      name: "test-name"
+      namespace: "test-namespace"
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: dind
+      - notExists:
+          path: spec.template.spec.initContainers[1]
+      - contains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content:
+            name: dind-externals
+            mountPath: /home/runner/externals
+            subPath: home/runner/externals
+            readOnly: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: dind-externals
+            image:
+              reference: registry.example.com/actions-runner:2.339.0
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: dind-externals
+            emptyDir: {}
