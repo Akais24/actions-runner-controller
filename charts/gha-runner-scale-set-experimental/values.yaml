@@ -260,6 +260,13 @@ runner:
     # starts the init container whose purpose is to prepare the environment
     # for the dind container.
     copyRunnerExternals: true
+    # Mount /home/runner/externals into the dind container straight from the
+    # runner container image as a read-only image volume, instead of copying it
+    # in an init container. Takes precedence over copyRunnerExternals.
+    # Requires the ImageVolume feature (on by default since Kubernetes 1.35,
+    # GA in 1.36) and a container runtime that supports image volumes with
+    # subPath, such as containerd 2.1+ or CRI-O 1.33+.
+    mountRunnerExternals: false
     dockerGroupId: "123"
     dockerSock: "unix:///var/run/docker.sock"
     waitForDockerInSeconds: 120

@@ -64,9 +64,15 @@ volumeMounts:
   {{- with $dindContainer.volumeMounts }}
   {{- toYaml . | nindent 2 }}
   {{- end }}
-{{- if $dind.copyRunnerExternals }}
+{{- $externals := include "runner-mode-dind.externals" . }}
+{{- if eq $externals "copy" }}
   - name: dind-externals
     mountPath: /home/runner/externals
+{{ else if eq $externals "image" }}
+  - name: dind-externals
+    mountPath: /home/runner/externals
+    subPath: home/runner/externals
+    readOnly: true
 {{ end }}
 
 {{- $extra := omit $dindContainer "name" "image" "args" "env" "securityContext" "startupProbe" "volumeMounts" -}}
@@ -81,10 +87,24 @@ volumeMounts:
 - name: dind-sock
   emptyDir: {}
 {{ include "githubServerTLS.podVolumeItem" . }}
-{{- if .Values.runner.dind.copyRunnerExternals }}
+{{- $externals := include "runner-mode-dind.externals" . }}
+{{- if eq $externals "copy" }}
 - name: dind-externals
   emptyDir: {}
-{{- end }} 
+{{- else if eq $externals "image" }}
+- name: dind-externals
+  image:
+    reference: {{ include "runner.image" . | quote }}
+{{- end }}
+{{- end }}
+
+{{- define "runner-mode-dind.externals" -}}
+{{- $dind := .Values.runner.dind | default dict -}}
+{{- if $dind.mountRunnerExternals -}}
+image
+{{- else if $dind.copyRunnerExternals -}}
+copy
+{{- end -}}
 {{- end }}
 
 {{- define "runner-mode-dind.copy-externals" -}}
